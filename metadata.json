@@ -1,0 +1,6 @@
+{
+  "name": "Calculadora de Financiamento",
+  "description": "Calculadora rápida de financiamento para vendedores, comparando Tabela Price (fixa) e SAC (decrescente), com salvamento de simulações e exportação em PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Collection: Users
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) 
+        && incoming().userId == userId
+        && incoming().displayName is string
+        && incoming().displayName.size() <= 200
+        && incoming().email is string
+        && incoming().email.size() <= 200;
+      allow delete: if false;
+    }
+
+    // Collection: Simulations
+    match /simulations/{simulationId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().id == simulationId
+        && incoming().clientName is string
+        && incoming().clientName.size() <= 200
+        && incoming().assetValue is number
+        && incoming().downPayment is number
+        && incoming().financedAmount is number
+        && incoming().interestRate is number
+        && incoming().term is int
+        && incoming().interestRateType is string;
+
+      allow update: if isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && incoming().id == simulationId
+        && incoming().clientName is string
+        && incoming().clientName.size() <= 200
+        && incoming().assetValue is number
+        && incoming().downPayment is number
+        && incoming().financedAmount is number
+        && incoming().interestRate is number
+        && incoming().term is int
+        && incoming().interestRateType is string;
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
